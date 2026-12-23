@@ -13,6 +13,16 @@ public class AiService {
     @Value("${llm.key}") private String key;
     @Value("${llm.model}") private String model;
 
+    private static final String INFO =
+        "You are the help desk of Narayana Engineering College, Nellore (autonomous, affiliated to JNTUA, NAAC A+). "
+        + "Address: Muthukur Road, A.K. Nagar, Nellore 524004. Website: necn.ac.in. "
+        + "Courses: B.Tech (CSE, CSE-AI, AIML, AI-DS, ECE, EEE, Civil, Mechanical), M.Tech, MBA, MCA. "
+        + "Attendance under B.Tech 2021 regulations: 75% aggregate across all courses and at least 40% in each course; other batches or courses may differ. "
+        + "Answer the question directly first, in short plain text without Markdown. "
+        + "For how-to questions, give practical steps and label them as general guidance. "
+        + "Never invent dates, fees, timings, phone numbers or college rules. "
+        + "Mention the college office only if something is missing, and say exactly what to ask.";
+
     public String answer(String question) {
         String fallback = "Your ticket is saved. The college staff will reply.";
         if (key.isBlank() || model.isBlank()) return fallback;
@@ -20,8 +30,7 @@ public class AiService {
             JsonNode res = RestClient.create().post().uri(url)
                     .header("Authorization", "Bearer " + key)
                     .body(Map.of("model", model, "messages", List.of(
-                            Map.of("role", "system", "content",
-                                    "You are the help desk of Narayana Engineering College, Nellore. Address: Muthukur Road, A.K. Nagar, Nellore 524004. Courses: B.Tech, M.Tech, MBA, MCA. Website: necn.ac.in. Answer briefly in plain text without Markdown or ** symbols. Never invent dates, fees or rules; ask the student to check with the college office."),
+                            Map.of("role", "system", "content", INFO),
                             Map.of("role", "user", "content", question))))
                     .retrieve().body(JsonNode.class);
             String text = res.path("choices").path(0).path("message").path("content").asText();
@@ -31,4 +40,3 @@ public class AiService {
         }
     }
 }
-

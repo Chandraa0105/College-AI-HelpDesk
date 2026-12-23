@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Faculty Dashboard</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef2f4;color:#17252f;font:16px/1.5 system-ui,sans-serif}
+[hidden]{display:none!important}
+input,textarea,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #cbd6dc}
+button{background:#0f4c5c;color:#fff;border:0;cursor:pointer;padding:10px 18px;margin-right:8px}
+button.close{background:#a33a2a}
+#login{max-width:340px;margin:80px auto;background:#fff;padding:24px;border-radius:12px;display:grid;gap:12px}
+#app{display:flex;min-height:100vh}
+nav{width:210px;background:#0f4c5c;color:#fff;padding:20px;display:flex;flex-direction:column;gap:10px}
+nav button{background:transparent;text-align:left}
+nav button.on{background:#e0a426;color:#17252f}
+main{flex:1;padding:24px;min-width:0}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card,article{background:#fff;border-radius:12px;padding:18px;border:1px solid #d5dee3}
+.card b{display:block;font-size:2.2rem}
+.bar{height:10px;background:#d5dee3;border-radius:9px;margin:8px 0 20px;overflow:hidden}
+#fill{height:100%;background:#2e8b57;width:0}
+#search{width:100%}
+article{margin-top:14px}
+.tag{float:right;padding:2px 10px;border-radius:99px;background:#fdf0d0;font-size:.85rem}
+.tag.Closed{background:#d9f2e3}
+p{white-space:pre-wrap}
+textarea{width:100%;min-height:80px}
+@media(max-width:700px){#app{display:block}nav{width:auto}.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<form id="login">
+  <h2>Faculty login</h2>
+  <input id="u" placeholder="Faculty username" required>
+  <input id="p" type="password" placeholder="Password" required>
+  <button>Log in</button>
+  <span id="msg"></span>
+</form>
+<div id="app" hidden>
+  <nav>
+    <h2>Faculty Desk</h2>
+    <button data-f="Open" class="on">Open tickets</button>
+    <button data-f="Closed">Closed tickets</button>
+    <button data-f="All">All tickets</button>
+    <button id="refresh">Refresh</button>
+    <button id="out">Log out</button>
+  </nav>
+  <main>
+    <h1>Dashboard</h1>
+    <div class="cards">
+      <div class="card">Total tickets<b id="total">0</b></div>
+      <div class="card">Open<b id="open">0</b></div>
+      <div class="card">Closed<b id="closed">0</b></div>
+    </div>
+    <p id="rate"></p>
+    <div class="bar"><div id="fill"></div></div>
+    <input id="search" placeholder="Search by student or question">
+    <div id="list"></div>
+  </main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let token = "", all = [], filter = "Open";
+const drafts = {};
+
+async function api(path, method = "GET", body) {
+  const r = await fetch("/api/" + path, {method,
+    headers: {"Content-Type": "application/json", Authorization: "Bearer " + token},
+    body: body && JSON.stringify(body)});
+  if (!r.ok) throw r.status;
+  return r.json();
+}
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+
+async function load() {
+  all = await api("faculty/tickets");
+  const open = all.filter(t => t.status === "Open").length;
+  const percent = all.length ? Math.round((all.length - open) * 100 / all.length) : 0;
+  $("total").textContent = all.length;
+  $("open").textContent = open;
+  $("closed").textContent = all.length - open;
+  $("rate").textContent = percent + "% of tickets closed";
+  $("fill").style.width = percent + "%";
+  show();
+}
+
+function show() {
+  const word = $("search").value.toLowerCase();
+  const rows = all.filter(t => (filter === "All" || t.status === filter)
+    && (t.studentName + " " + t.question).toLowerCase().includes(word)).reverse();
+  $("list").replaceChildren(...rows.map(t => {
+    const card = el("article", "");
+    card.append(el("span", t.status, "tag " + t.status),
+      el("h3", "#" + t.id + " " + t.question),
+      el("small", "Asked by " + t.studentName),
+      el("p", "AI answer: " + (t.answer || "").replace(/\*\*/g, "")));
+    if (t.reply) card.append(el("p", "Staff reply: " + t.reply));
+    if (t.status === "Open") {
+      const box = el("textarea", "");
+      box.maxLength = 2000;
+      box.placeholder = "Type your reply";
+      box.value = drafts[t.id] || "";
+      box.oninput = () => drafts[t.id] = box.value;
+
+      const send = el("button", "Send reply");
+      send.onclick = async () => {
+        if (!box.value.trim()) return alert("Type a reply first.");
+        try {
+          await api("faculty/tickets/" + t.id + "/reply", "PUT", {reply: box.value});
+          delete drafts[t.id];
+          await load();
+        } catch { alert("Reply not sent. Log in again."); }
+      };
+
+      const close = el("button", "Close ticket", "close");
+      close.onclick = async () => {
+        if (box.value.trim()) return alert("Send your reply first, or clear the box.");
+        try {
+          await api("faculty/tickets/" + t.id + "/close", "PUT");
+          await load();
+        } catch { alert("Ticket not closed. Log in again."); }
+      };
+      card.append(box, send, close);
+    }
+    return card;
+  }));
+  if (!rows.length) $("list").append(el("p", "No tickets here."));
+}
+
+$("login").onsubmit = async e => {
+  e.preventDefault();
+  try {
+    token = (await api("login", "POST", {username: $("u").value, password: $("p").value})).token;
+    await load();
+    $("login").hidden = true;
+    $("app").hidden = false;
+  } catch (s) {
+    $("msg").textContent = s === 403 ? "This is not a faculty account." : "Login failed.";
+  }
+};
+
+document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => {
+  filter = b.dataset.f;
+  document.querySelectorAll("[data-f]").forEach(x => x.classList.toggle("on", x === b));
+  show();
+});
+$("search").oninput = show;
+$("refresh").onclick = () => load().catch(() => alert("Could not refresh. Log in again."));
+$("out").onclick = () => location.reload();
+</script>
+</body>
+</html>

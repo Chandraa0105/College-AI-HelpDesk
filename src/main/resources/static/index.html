@@ -1,27 +1,212 @@
 <!doctype html>
-<meta charset="utf-8"><title>College AI Help Desk</title>
-<body style="font-family:sans-serif;max-width:600px;margin:2em auto">
-<h1>College AI Help Desk</h1>
-<input id="u" placeholder="Username"> <input id="p" type="password" placeholder="Password (6+)">
-<button onclick="auth('register')">Register</button> <button onclick="auth('login')">Login</button>
-<p><input id="q" placeholder="Your question" size="50"> <button onclick="ask()">Ask</button></p>
-<pre id="out" style="white-space:pre-wrap"></pre>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>College AI Help Desk</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f4f7fc;--card:#fff;--ink:#0b1f44;--mute:#56657f;--line:#d8e0ee;--brand:#0c2a57;--link:#0b4aa8;--on:#fff;--tint:#dbe8fc}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0b1220;--card:#152033;--ink:#e8eefb;--mute:#a7b4cc;--line:#2c3b57;--brand:#8bb6ff;--link:#8bb6ff;--on:#08162f;--tint:#1e3157}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+h1,h2,h3{line-height:1.2;margin:0 0 10px}
+header,footer{background:#0c2a57;color:#fff;padding:14px 6%;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:3px solid #2f6fd6}
+.logo{font-weight:600}
+.logo span{font-weight:400;border-left:1px solid #ffffff66;margin-left:16px;padding-left:16px}
+header button.alt{color:#fff;border-color:#fff;margin-left:10px}
+main{flex:1}
+.hero{background:linear-gradient(90deg,var(--bg) 20%,transparent 75%),url(campus.jpg) center/cover,linear-gradient(var(--tint),var(--bg))}
+.grid{display:grid;grid-template-columns:1.2fr minmax(0,420px);gap:48px;align-items:center;max-width:1150px;margin:0 auto;padding:44px 20px}
+.grid h1{font-size:clamp(2rem,4.5vw,3.2rem);font-weight:800}
+.grid h1 span{color:var(--link)}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;max-width:1150px;margin:0 auto;padding:26px 20px}
+.features div{display:flex;gap:14px;align-items:center}
+.features i{font-style:normal;font-size:1.5rem;background:var(--tint);width:56px;height:56px;border-radius:50%;display:grid;place-items:center;flex:none}
+.features small{display:block;color:var(--mute)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;box-shadow:0 8px 28px #0b1f441a}
+.box h2{font-size:1.25rem;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px}
+label{display:block;font-weight:600;margin-bottom:6px}
+input,textarea{width:100%;padding:12px;margin-bottom:14px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px}
+button{font:inherit;font-weight:600;padding:11px 20px;border-radius:8px;border:1px solid var(--brand);background:var(--brand);color:var(--on);cursor:pointer}
+button.alt{background:transparent;color:var(--brand)}
+button:disabled{opacity:.6;cursor:wait}
+.actions{display:grid;grid-template-columns:1fr 1.4fr;gap:12px}
+.show{display:flex;gap:8px;align-items:center;font-weight:400;margin-bottom:16px}
+.show input{width:auto;margin:0}
+:focus-visible{outline:3px solid #e0a426;outline-offset:2px}
+#desk{max-width:1100px;margin:0 auto;padding:28px 20px}
+.banner{background:linear-gradient(120deg,#0c2a57,#1b57ad);color:#fff;border-radius:14px;padding:26px 28px;margin-bottom:20px}
+.banner p{margin:0;opacity:.9}
+.layout{display:grid;grid-template-columns:280px 1fr;gap:20px;align-items:start}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-bottom:16px}
+.stats b{display:block;font-size:1.8rem;color:var(--brand)}
+.chips button{display:block;width:100%;text-align:left;font-weight:400;margin-top:8px;border-color:var(--line);background:transparent;color:var(--ink)}
+.chips button:hover{border-color:var(--brand)}
+article{margin-top:16px}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--mute);font-size:.95rem}
+.badge{background:#fdf0d0;color:#6b4a00;border-radius:99px;padding:2px 12px}
+.badge.Closed{background:#d9f2e3;color:#155c35}
+.ans{white-space:pre-wrap;border-left:4px solid var(--brand);padding-left:14px}
+.reply{white-space:pre-wrap;background:var(--bg);border-radius:8px;padding:12px}
+.msg{color:var(--mute);min-height:1.5em;margin:10px 0 0}
+#loader{text-align:center;padding:80px 0}
+.spin{width:56px;height:56px;margin:0 auto 16px;border:6px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:turn .8s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+footer{font-size:.9rem;padding-block:22px}
+footer p{margin:0;max-width:60ch}
+[hidden]{display:none!important}
+@media (max-width:760px){.grid,.layout,.features{grid-template-columns:1fr;gap:18px}.logo span{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🎓 Narayana Engineering College<span>College AI Help Desk</span></div>
+  <span id="who" hidden><span id="name"></span><button class="alt" id="out">Log out</button></span>
+</header>
+<main>
+  <section id="login">
+    <div class="hero">
+      <div class="grid">
+        <div>
+          <h1>Questions about college? <span>Ask here.</span></h1>
+          <p>Get quick answers about courses, the campus and exam preparation at Narayana Engineering College, Nellore.</p>
+        </div>
+        <form class="box" id="auth">
+          <h2>Login to Help Desk</h2>
+          <label for="u">Username</label><input id="u" required autocomplete="username" placeholder="Enter your username">
+          <label for="p">Password</label><input id="p" type="password" required minlength="6" autocomplete="current-password" placeholder="Enter your password">
+          <label class="show"><input type="checkbox" onchange="p.type = this.checked ? 'text' : 'password'"> Show password</label>
+          <div class="actions"><button value="login">Log in</button><button class="alt" value="register">Create account</button></div>
+          <p class="msg" id="authMsg" role="status"></p>
+        </form>
+      </div>
+    </div>
+    <div class="features">
+      <div><i>⚡</i><p><b>Quick answers</b><small>Ask and get a reply</small></p></div>
+      <div><i>🎓</i><p><b>Campus support</b><small>Ask about courses and events</small></p></div>
+      <div><i>📅</i><p><b>Exam guidance</b><small>Get preparation help</small></p></div>
+    </div>
+  </section>
+  <section id="loader" hidden>
+    <div class="spin"></div>
+    <p id="loadText" role="status"></p>
+  </section>
+  <section id="desk" hidden>
+    <div class="banner">
+      <h1 id="hello">Welcome</h1>
+      <p>Narayana Engineering College, Nellore. How can we help you today?</p>
+    </div>
+    <div class="layout">
+      <aside>
+        <div class="box stats">
+          <div><b id="sTotal">0</b>Total</div>
+          <div><b id="sOpen">0</b>Open</div>
+          <div><b id="sClosed">0</b>Closed</div>
+        </div>
+        <div class="box chips">
+          <h3>Quick questions</h3>
+          <button type="button">Which courses are offered?</button>
+          <button type="button">Where is the college?</button>
+          <button type="button">What is the minimum attendance?</button>
+          <button type="button">How should I prepare for exams?</button>
+        </div>
+      </aside>
+      <div>
+        <form class="box" id="ask">
+          <label for="q">Ask a new question</label>
+          <textarea id="q" rows="3" maxlength="1000" required placeholder="Type your question here"></textarea>
+          <button id="send">Ask question</button>
+          <p class="msg" id="askMsg" role="status"></p>
+        </form>
+        <div id="list"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>
+  <div><b>Narayana Engineering College</b><br>Nellore, Andhra Pradesh</div>
+  <p>Student project, not an official college website. AI answers can be wrong, so confirm dates, fees and rules with the college office.</p>
+</footer>
 <script>
+const $ = id => document.getElementById(id);
 let token = "";
-async function call(path, body) {
-  const r = await fetch("/api/" + path, {method: body ? "POST" : "GET",
-    headers: {"Content-Type": "application/json", Authorization: "Bearer " + token},
-    body: body && JSON.stringify(body)});
-  if (!r.ok) { out.textContent = "Request failed (" + r.status + ")"; throw 0; }
+
+async function api(path, method = "GET", body) {
+  const headers = {"Content-Type": "application/json"};
+  if (token) headers.Authorization = "Bearer " + token;
+  const r = await fetch("/api/" + path, {method, headers, body: body && JSON.stringify(body)});
+  if (!r.ok) throw r.status;
   return r.json();
 }
-async function show() {
-  const list = await call("tickets");
-  out.textContent = list.map(t => `#${t.id} [${t.status}] ${t.question}\n${t.answer}`).join("\n\n");
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
 }
-async function auth(path) {
-  token = (await call(path, {username: u.value, password: p.value})).token;
-  show();
+
+async function load() {
+  const list = await api("tickets");
+  const open = list.filter(t => t.status === "Open").length;
+  $("sTotal").textContent = list.length;
+  $("sOpen").textContent = open;
+  $("sClosed").textContent = list.length - open;
+  $("list").replaceChildren(...list.reverse().map(t => {
+    const card = el("article", "", "box");
+    const meta = el("div", "", "meta");
+    meta.append(el("span", "Ticket #" + t.id), el("span", t.status, "badge " + t.status));
+    card.append(meta, el("h3", t.question), el("p", (t.answer || "").replace(/\*\*/g, ""), "ans"));
+    if (t.reply) card.append(el("p", "Staff reply: " + t.reply, "reply"));
+    return card;
+  }));
+  if (!list.length) $("list").append(el("p", "No questions yet. Ask your first one above.", "msg"));
 }
-async function ask() { await call("tickets", {question: q.value}); show(); }
+
+$("auth").onsubmit = async e => {
+  e.preventDefault();
+  const mode = e.submitter?.value || "login";
+  $("authMsg").textContent = "";
+  $("loadText").textContent = mode === "register" ? "Creating your account…" : "Logging in…";
+  $("login").hidden = true;
+  $("loader").hidden = false;
+  const wait = new Promise(done => setTimeout(done, 1500));
+  try {
+    token = (await api(mode, "POST", {username: $("u").value, password: $("p").value})).token;
+    await load();
+    await wait;
+    $("name").textContent = $("u").value;
+    $("hello").textContent = "Welcome, " + $("u").value;
+    $("desk").hidden = $("who").hidden = false;
+    $("p").value = "";
+  } catch (s) {
+    token = "";
+    $("login").hidden = false;
+    $("authMsg").textContent = s === 409 ? "That username is taken. Log in instead."
+      : s === 401 ? "Wrong username or password."
+      : "Something went wrong. Check that the app is running.";
+  }
+  $("loader").hidden = true;
+};
+
+$("ask").onsubmit = async e => {
+  e.preventDefault();
+  $("send").disabled = true;
+  $("askMsg").textContent = "Getting your answer…";
+  try {
+    await api("tickets", "POST", {question: $("q").value});
+    $("q").value = $("askMsg").textContent = "";
+    await load();
+  } catch {
+    $("askMsg").textContent = "Your question was not sent. Log in again and retry.";
+  }
+  $("send").disabled = false;
+};
+
+document.querySelectorAll(".chips button").forEach(b => b.onclick = () => { $("q").value = b.textContent; $("q").focus(); });
+$("out").onclick = () => location.reload();
 </script>
+</body>
+</html>

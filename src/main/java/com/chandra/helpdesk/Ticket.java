@@ -11,5 +11,7 @@ public class Ticket {
     public String question;
     @Column(length = 5000)
     public String answer;
+    @Column(length = 2000)
+    public String reply;
     public String status = "Open";
 }

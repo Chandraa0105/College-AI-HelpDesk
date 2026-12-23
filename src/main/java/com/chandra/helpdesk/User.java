@@ -10,4 +10,5 @@ public class User {
     @Column(unique = true)
     public String username;
     public String passwordHash;
+    public String role = "STUDENT";
 }
