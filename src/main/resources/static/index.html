@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8"><title>College AI Help Desk</title>
+<body style="font-family:sans-serif;max-width:600px;margin:2em auto">
+<h1>College AI Help Desk</h1>
+<input id="u" placeholder="Username"> <input id="p" type="password" placeholder="Password (6+)">
+<button onclick="auth('register')">Register</button> <button onclick="auth('login')">Login</button>
+<p><input id="q" placeholder="Your question" size="50"> <button onclick="ask()">Ask</button></p>
+<pre id="out" style="white-space:pre-wrap"></pre>
+<script>
+let token = "";
+async function call(path, body) {
+  const r = await fetch("/api/" + path, {method: body ? "POST" : "GET",
+    headers: {"Content-Type": "application/json", Authorization: "Bearer " + token},
+    body: body && JSON.stringify(body)});
+  if (!r.ok) { out.textContent = "Request failed (" + r.status + ")"; throw 0; }
+  return r.json();
+}
+async function show() {
+  const list = await call("tickets");
+  out.textContent = list.map(t => `#${t.id} [${t.status}] ${t.question}\n${t.answer}`).join("\n\n");
+}
+async function auth(path) {
+  token = (await call(path, {username: u.value, password: p.value})).token;
+  show();
+}
+async function ask() { await call("tickets", {question: q.value}); show(); }
+</script>
